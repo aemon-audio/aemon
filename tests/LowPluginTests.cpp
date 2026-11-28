@@ -6,6 +6,7 @@
 #include "CloseKit.h"
 #include "DrumKit.h"
 #include <random>
+#include "SizeKit.h"
 
 using namespace kit;
 
@@ -99,6 +100,7 @@ int main (int argc, char** argv)
         closekit::closeUnderLoad<LowProcessor> ("Low End and its window", 12, [&] (LowProcessor& p, int) { prepareSide (p, fs); std::unique_ptr<juce::AudioProcessorEditor> base (p.createEditor()); auto* ed = dynamic_cast<LowEditor*> (base.get()); const auto kick = drumkit::loop ("kick", fs, 12, 0.45); juce::AudioBuffer<float> b (4, (int) kick.size()); for (int c = 0; c < 4; ++c) for (int k = 0; k < b.getNumSamples(); ++k) b.setSample (c, k, c < 2 ? 0.4f * (float) std::sin (k * 0.0068) : kick[(size_t) k]); run (p, b); for (int k = 0; k < 420; ++k) { ed->tickForTest(); if (ed->searching()) { ++searches; break; } } }, check);
         check (searches >= 10, "The window was closed in the middle of a search", juce::String (searches.load()) + " of 12");
     }
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<LowProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

@@ -4,6 +4,7 @@
 #include "PerceptReport.h"
 #include "EffectTestKit.h"
 #include "VoiceKit.h"
+#include "SizeKit.h"
 
 using namespace kit;
 
@@ -173,6 +174,7 @@ int main (int argc, char** argv)
     stateTest<RiderProcessor> (33, "Podcast", [] (RiderProcessor& p) { set (p, "look", 35); set (p, "follow", 40); set (p, "rideMode", 2); set (p, "ride", -2.5f); set (p, "target", -31); });
     blockTest<RiderProcessor> ([] (RiderProcessor& p) { set (p, "even", 100); set (p, "hears", 1); set (p, "speed", 60); });
 
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<RiderProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+- Delay: the two presets that wait for a throw (“Last word: quarter throw” and “Beat fill: bar repeat”) used one to
+  two whole processor cores while they waited, measured at 110 to 200 % of one core. The other presets use about 3.5
+  %. The Delay emptied its echo memory again on every sample while nothing was thrown. They now cost the same as the
+  others (3.1 to 3.5 %), and they sound exactly the same: the output is identical to 0.3.0, to the bit.
+- Every plugin: a window you made bigger came back small (60 %) after you closed and opened it, or opened the project
+  again. It now keeps its size, and it opens at 100 % the first time.
+- Update by running the new setup over the one you have. It keeps your presets and the plugins you chose.
+
 ## 0.3.0
 
 - Six new plugins: Tune, Rider, Transient, Low End, Reverb and Delay. Fifteen in all. They passed every test.

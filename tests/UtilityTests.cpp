@@ -7,6 +7,7 @@
 #include <chrono>
 #include "ShotAudio.h"
 #include <cstdio>
+#include "SizeKit.h"
 
 namespace
 {
@@ -322,6 +323,7 @@ int main (int argc, char** argv)
     report << "\n" << (failures == 0 ? "ALL PASSED" : juce::String (failures) + " FAILED") << "\n";
     outDir.getChildFile ("report.txt").replaceWithText (report);
     style::run<UtilityProcessor> (rows::utility(), -18, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.95, true);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<UtilityProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures == 0 ? "ALL PASSED" : "SOME TESTS FAILED");
     return failures == 0 ? 0 : 1;
 }

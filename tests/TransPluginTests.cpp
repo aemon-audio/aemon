@@ -4,6 +4,7 @@
 #include "PerceptReport.h"
 #include "EffectTestKit.h"
 #include "DrumKit.h"
+#include "SizeKit.h"
 
 using namespace kit;
 
@@ -79,6 +80,7 @@ int main (int argc, char** argv)
     stateTest<TransProcessor> (32, "Toms: no", [] (TransProcessor& p) { set (p, "focus", 2); set (p, "out", -3.5f); set (p, "alen", 33); set (p, "blen", 415); });
     blockTest<TransProcessor> ([] (TransProcessor& p) { set (p, "attack", 8); set (p, "body", -8); });
 
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<TransProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

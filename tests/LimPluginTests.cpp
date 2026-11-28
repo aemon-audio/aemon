@@ -6,6 +6,7 @@
 #include "LimEditor.h"
 #include "ShotAudio.h"
 #include <cstdio>
+#include "SizeKit.h"
 
 namespace
 {
@@ -304,6 +305,7 @@ int main (int argc, char** argv)
     }
 
     style::run<LimProcessor> (rows::lim(), -16, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.85);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<LimProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

@@ -542,10 +542,11 @@ EqEditor::EqEditor (EqProcessor& p) : AudioProcessorEditor (p), proc (p)
     // select the first band that is on
     for (int b = 0; b < eqp::numBands; ++b) if (getReal (eqp::id (b, "on")) > 0.5f) { select (b); break; }
 
+    // the size this window had last time, read before the limits are set: setting them resizes the window, and every resize is written down
+    const double s = (double) proc.pluginState.ui.getProperty ("scale", 1.0);
     setResizable (true, true);
     setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 2, baseH * 2);
     getConstrainer()->setFixedAspectRatio ((double) baseW / baseH);
-    const double s = (double) proc.pluginState.ui.getProperty ("scale", 1.0);
     setSize (juce::roundToInt (baseW * juce::jlimit (0.6, 2.0, s)), juce::roundToInt (baseH * juce::jlimit (0.6, 2.0, s)));
     setWantsKeyboardFocus (true);
     lastTick = juce::Time::getMillisecondCounterHiRes();

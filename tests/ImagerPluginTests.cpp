@@ -5,6 +5,7 @@
 #include "StyleRows.h"
 #include "EffectTestKit.h"
 #include "VoiceKit.h"
+#include "SizeKit.h"
 
 using namespace kit;
 using Buf = juce::AudioBuffer<float>;
@@ -134,6 +135,7 @@ int main (int argc, char** argv)
     blockTest<ImagerProcessor> ([] (ImagerProcessor& p) { set (p, "width", 160); set (p, "make", 30); set (p, "mono", 120); set (p, "safe", 1); });
 
     style::run<ImagerProcessor> (rows::imager(), -18, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.75, true);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<ImagerProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

@@ -4,6 +4,7 @@
 #include "PerceptKit.h"
 #include "EffectTestKit.h"
 #include "TuneVoice.h"
+#include "SizeKit.h"
 
 using namespace kit;
 using tunevoice::Note; using tunevoice::Settings;
@@ -103,6 +104,7 @@ int main (int argc, char** argv)
         for (auto mode : { "simple", "pro" }) { TuneProcessor p; p.pluginState.ui.setProperty ("mode", mode, nullptr); prepare (p, fs, 2); std::unique_ptr<juce::AudioProcessorEditor> base (p.createEditor()); base->setSize (960, 600); auto* ed = dynamic_cast<TuneEditor*> (base.get()); auto b = stereo (take (fs).x); run (p, b, 512, [&] (int k) { if (k % 3 == 0) ed->tickForTest(); }); juce::Image img (juce::Image::ARGB, 960, 600, true); { juce::Graphics g (img); base->paintEntireComponent (g, true); } check (ed->past.size() > 300 && (ed->lastNote.size() > 60), juce::String ("Window, ") + mode + ": draws a sung line and keeps the last note", juce::String ((int) ed->past.size()) + " looks, last note " + juce::String ((int) ed->lastNote.size())); }
     }
     { TuneProcessor p; set (p, "hard", 100); set (p, "throat", 110); prepare (p, fs, 2); auto b = stereo (take (fs).x); const auto a = juce::Time::getMillisecondCounterHiRes(); run (p, b); const double ms = juce::Time::getMillisecondCounterHiRes() - a, cpu = 100 * ms / (b.getNumSamples() / 48.0); check (cpu < 15, "CPU, stereo at 48 kHz (bar 10 on a quiet computer, 15 here)", juce::String (cpu, 1) + " % of one core"); }
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<TuneProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

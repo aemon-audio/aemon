@@ -5,6 +5,7 @@
 #include "RenderKit.h"
 #include "EffectTestKit.h"
 #include <set>
+#include "SizeKit.h"
 
 using namespace kit;
 using percept::Vec;
@@ -85,6 +86,7 @@ int main (int argc, char** argv)
     stateTest<DelProcessor> (40, "Techno", [] (DelProcessor& p) { set (p, "right", 77); set (p, "throwOnly", 1); set (p, "send", 1); set (p, "ms", 777); });
     blockTest<DelProcessor> ([] (DelProcessor& p) { set (p, "mix", 60); set (p, "duck", 9); set (p, "char", 1); set (p, "drive", 40); });
 
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<DelProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

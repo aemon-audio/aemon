@@ -8,6 +8,7 @@
 #include "ShotCard.h"
 #include "CloseKit.h"
 #include <cstdio>
+#include "SizeKit.h"
 
 namespace
 {
@@ -162,6 +163,7 @@ int main (int argc, char** argv)
 
     closekit::closeUnderLoad<EqProcessor> ("EQ", 60, [] (EqProcessor& p, int k) { prepare (p, 48000, 2); setParam (p, "phase", (float) (k % 3)); setParam (p, "b2gain", (float) (k % 12) - 6); juce::AudioBuffer<float> b (2, 512); juce::MidiBuffer m; for (int i = 0; i < 4; ++i) { b.clear(); p.processBlock (b, m); } juce::Thread::sleep (k % 5 * 12); }, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); });
     style::run<EqProcessor> (rows::eq(), -20, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.93);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<EqProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

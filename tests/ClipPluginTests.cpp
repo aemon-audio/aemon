@@ -4,6 +4,7 @@
 #include "PerceptReport.h"
 #include "StyleRows.h"
 #include "EffectTestKit.h"
+#include "SizeKit.h"
 
 using namespace kit;
 
@@ -91,6 +92,7 @@ int main (int argc, char** argv)
     blockTest<ClipProcessor> ([] (ClipProcessor& p) { set (p, "push", 8); });
 
     style::run<ClipProcessor> (rows::clip(), -16, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.78);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<ClipProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

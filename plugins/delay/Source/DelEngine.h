@@ -57,9 +57,10 @@ public:
         loop = clip[0].latency(); w = 0; curve.knee = 1.0;
         for (int c = 0; c < 2; ++c) { now[c] = to[c] = target (c); pos[c] = now[c]; fading[c] = 0; revPh[c] = 0; revLen[c] = std::max (64.0, now[c]); }
         fadeLen = (int) (fs * 0.04); mixDry = dryOf(); mixWet = wetOf(); widthNow = p.width; duckEnv = 0; duckGain = 1; inGain = p.throwOnly ? (p.throwNow ? 1 : 0) : 1; fbNow = p.feedback; driveNow = p.drive; wobbleNow = p.wobble; lowNow = p.lowCut; highNow = p.highCut; styleNow = p.style; charNow = p.character; revNow = p.reverse; swap = 1; swapDir = 0; asleep = true; quiet = sinceLoud = 0; gritTick = -1; wowPh = flutPh = 0;
-        filters(); clear(); frame = {}; frame.dry = frame.wet = 0;
+        filters(); blank = false; clear(); frame = {}; frame.dry = frame.wet = 0;
     }
-    void clear() { for (auto& b : buf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : clip) c.clear(); for (int c = 0; c < 2; ++c) { hp[c].reset(); lp[c].reset(); lp2[c].reset(); hp2[c].reset(); } }
+    /** Everything the loop holds back to zero. Skipped when nothing but zeros went in since the last time: it would change nothing. */
+    void clear() { if (blank) return; for (auto& b : buf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : clip) c.clear(); for (int c = 0; c < 2; ++c) { hp[c].reset(); lp[c].reset(); lp2[c].reset(); hp2[c].reset(); } blank = true; }
     /** In place. The dry sound is never delayed, and at mix 50 % and under never touched. */
     void process (float* L, float* R, int n) noexcept
     {
@@ -94,7 +95,7 @@ public:
                 if (styleNow == Style::pingpong) { put[0] = 0.5 * (in[0] + in[1]) + fbNow * loopF[1]; put[1] = gritOn > 0 ? loopF[0] : std::clamp (f[0], -1.5, 1.5); }
                 else if (styleNow == Style::mono) { const double m = 0.5 * (in[0] + in[1]) + fbNow * 0.5 * (loopF[0] + loopF[1]); put[0] = put[1] = m; }
                 else { put[0] = in[0] + fbNow * loopF[0]; put[1] = in[1] + fbNow * loopF[1]; }
-                for (int c = 0; c < 2; ++c) buf[(size_t) c][(size_t) w] = (float) put[c];
+                for (int c = 0; c < 2; ++c) { const float v = (float) put[c]; buf[(size_t) c][(size_t) w] = v; if (v != 0) blank = false; }      // the filters and the grit only ever see what is in here
                 w = (w + 1) & (size - 1); sinceLoud = std::max (std::abs (put[0]), std::abs (put[1])) > 1e-7 ? 0 : sinceLoud + 1;
                 wl = f[0]; wr = f[1];
                 if (swapDir != 0) { swap += swapDir / (0.015 * fs); if (swap <= 0) { swap = 0; if (swapDir < 0) { styleNow = p.style; if (charNow != p.character) { charNow = p.character; filters(); } revNow = p.reverse; for (int c = 0; c < 2; ++c) revPh[c] = 0; swapDir = 1; } } else if (swap >= 1) { swap = 1; swapDir = 0; } }
@@ -156,7 +157,7 @@ private:
     double fs = 48000; Params p; std::array<std::vector<float>, 2> buf; int size = 1, w = 0, loop = 0, fadeLen = 1920, quiet = 0, tick = 0, sinceLoud = 0, gritTick = -1;
     std::array<dist::DeltaChannel<dist::ClipCurve>, 2> clip; dist::ClipCurve curve; Biquad hp[2], lp[2], lp2[2], hp2[2];
     double now[2] {}, to[2] {}, pos[2] {}, revPh[2] {}, revLen[2] {}; int fading[2] {};
-    double mixDry = 1, mixWet = 0.4, widthNow = 1, duckEnv = 0, duckGain = 1, inGain = 1, fbNow = 0.3, driveNow = 0, wobbleNow = 0, lowNow = 150, highNow = 9000, swap = 1, gritK = 1, gritBack = 1, gritOn = 0, wowPh = 0, flutPh = 0; int swapDir = 0; bool asleep = true, glideFilters = false, revNow = false;
+    double mixDry = 1, mixWet = 0.4, widthNow = 1, duckEnv = 0, duckGain = 1, inGain = 1, fbNow = 0.3, driveNow = 0, wobbleNow = 0, lowNow = 150, highNow = 9000, swap = 1, gritK = 1, gritBack = 1, gritOn = 0, wowPh = 0, flutPh = 0; int swapDir = 0; bool asleep = true, glideFilters = false, revNow = false, blank = false;
     Style styleNow = Style::stereo; Character charNow = Character::digital; Frame frame;
 };
 } // namespace aemon::del

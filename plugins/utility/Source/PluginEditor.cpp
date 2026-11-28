@@ -640,10 +640,11 @@ UtilityEditor::UtilityEditor (UtilityProcessor& p) : AudioProcessorEditor (p), p
     shell->setModeComponents (simpleBody.get(), simpleDeck.get(), proBody.get(), proDeck.get());
     shell->setMeta (juce::String (proc.currentRate.load() / 1000.0, 1) + " kHz  " + juce::String::charToString (0xb7) + "  v" AEMON_VERSION);
 
+    // the size this window had last time, read before the limits are set: setting them resizes the window, and every resize is written down
+    const double s = (double) proc.pluginState.ui.getProperty ("scale", 1.0);
     setResizable (true, true);
     setResizeLimits (baseW * 6 / 10, baseH * 6 / 10, baseW * 2, baseH * 2);
     getConstrainer()->setFixedAspectRatio ((double) baseW / baseH);
-    const double s = (double) proc.pluginState.ui.getProperty ("scale", 1.0);
     setSize (juce::roundToInt (baseW * juce::jlimit (0.6, 2.0, s)), juce::roundToInt (baseH * juce::jlimit (0.6, 2.0, s)));
     setWantsKeyboardFocus (true);
 

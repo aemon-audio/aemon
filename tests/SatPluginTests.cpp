@@ -4,6 +4,7 @@
 #include "PerceptReport.h"
 #include "StyleRows.h"
 #include "EffectTestKit.h"
+#include "SizeKit.h"
 
 using namespace kit;
 
@@ -88,6 +89,7 @@ int main (int argc, char** argv)
     blockTest<SatProcessor> ([] (SatProcessor& p) { set (p, "drive", 14); });
 
     style::run<SatProcessor> (rows::sat(), -18, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.70);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<SatProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

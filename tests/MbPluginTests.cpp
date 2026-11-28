@@ -5,6 +5,7 @@
 #include "StyleRows.h"
 #include "EffectTestKit.h"
 #include "VoiceKit.h"
+#include "SizeKit.h"
 
 using namespace kit;
 using Buf = juce::AudioBuffer<float>;
@@ -125,6 +126,7 @@ int main (int argc, char** argv)
     blockTest<MbProcessor> ([] (MbProcessor& p) { load (p, "Over the top: everything"); });
 
     style::run<MbProcessor> (rows::mb(), -18, [] (bool ok, const juce::String& n, const juce::String& d) { check (ok, n, d); }, false, 0.88);
+    { const auto [ok, d] = sizekit::windowKeepsItsSize<MbProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
 }

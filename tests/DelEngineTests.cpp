@@ -4,7 +4,10 @@
 #include "VoiceKit.h"
 #include "DrumKit.h"
 #include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <cstdio>
+#include <fstream>
 #include <functional>
 #include <memory>
 #include <random>
@@ -29,9 +32,10 @@ static Vec ping (double fs, double secs, double amp = 0.5) { Vec v ((size_t) (se
 /** Where the ping comes again around a time (seconds), and how loud: by correlation. */
 static std::pair<double, double> find (const Vec& y, const Vec& p, double fs, double around, double range = 0.03) { const int n = (int) (0.01 * fs); double best = 0; int at = 0; for (int s = (int) ((around - range) * fs); s < (int) ((around + range) * fs); ++s) { if (s < 0 || s + n >= (int) y.size()) continue; double c = 0; for (int i = 0; i < n; ++i) c += (double) y[(size_t) (s + i)] * p[(size_t) i]; if (c > best) { best = c; at = s; } } double e = 0; for (int i = 0; i < n; ++i) e += (double) p[(size_t) i] * p[(size_t) i]; return { at / fs, 20 * std::log10 (best / e + 1e-9) }; }
 
-int main()
+int main (int argc, char** argv)
 {
     std::setvbuf (stdout, nullptr, _IONBF, 0);
+    const char* saveTo = nullptr; for (int i = 1; i + 1 < argc; ++i) if (std::string (argv[i]) == "--save") saveTo = argv[i + 1];      // --save <dir>: writes the throw renders there
     const double fs = 48000;
     for (double r : { 44100.0, 48000.0, 96000.0, 192000.0 })
     {
@@ -84,6 +88,30 @@ int main()
         std::string list; bool ok = true; for (double r : { 44100.0, 96000.0, 192000.0 }) { auto p = wet(); const auto x = ping (r, 1.5); const auto o = render (x, x, p, r); const auto [t, d] = find (o.l, x, r, 0.6, 0.02); ok &= std::abs (t - 0.6) < 1.5e-4 && std::abs (d + 6.02) < 0.6; list += f2 (t * 1000, 2) + " ms " + f2 (d, 1) + "; "; } check (ok, "The second echo at 44.1, 96 and 192 kHz", list);
         const auto x = voicekit::sing (fs).x; Params p; p.mix = 0.6; p.duck = 6; p.drive = 0.4; p.character = Character::tape; p.wobble = 0.5; const auto ref = render (x, x, p, fs); bool same = true; for (int b : { 1, 37, 2048 }) same &= render (x, x, p, fs, b).l == ref.l; check (same, "Same sound at every block size", "");
         for (double r : { 48000.0, 192000.0 }) { const auto y = noise ((int) (6 * r), 0.1, 3); Params q; q.mix = 0.5; q.character = Character::lofi; q.drive = 0.6; q.wobble = 0.5; q.duck = 6; auto e = std::make_unique<Engine>(); e->setParams (q); e->prepare (r); Vec l = y, rr = y; const auto t0 = std::chrono::steady_clock::now(); for (size_t pos = 0; pos + 512 <= l.size(); pos += 512) e->process (l.data() + pos, rr.data() + pos, 512); const double s = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count(), cpu = 100 * s / ((double) y.size() / r); check (cpu < 5, "CPU at " + f2 (r / 1000, 0) + " kHz", f2 (cpu) + " % of one core"); }
+    }
+    // 11. Throw only: the two factory presets that wait for a throw. The voice plays on, nothing is thrown for 7 s (the loop goes to sleep
+    //     while the voice keeps it awake), then one throw, then 5 s more and a second throw. Their sound is the 0.3.0 engine's to the bit
+    //     (a hash of every output sample, rendered by 0.3.0), and they cost what the other presets cost.
+    {
+        auto voice = [&] (double secs) { const auto v = voicekit::sing (fs).x; Vec x; while (x.size() < (size_t) (secs * fs)) x.insert (x.end(), v.begin(), v.end()); x.resize ((size_t) (secs * fs)); return x; };
+        Params lastWord; lastWord.ms = 500; lastWord.feedback = 0.45; lastWord.mix = 0.45; lastWord.lowCut = 300; lastWord.highCut = 5500; lastWord.wobble = 0.2; lastWord.throwOnly = true; lastWord.duck = 4;      // "Last word: quarter throw" at 120 BPM
+        Params barRepeat; barRepeat.ms = 2000; barRepeat.feedback = 0; barRepeat.mix = 0.5; barRepeat.lowCut = 20; barRepeat.highCut = 20000; barRepeat.wobble = 0.2; barRepeat.throwOnly = true;   // "Beat fill: bar repeat"
+        struct Case { const char* name; Params p; std::uint64_t ref; };
+        const Case cases[] { { "Last word: quarter throw", lastWord, 0x56afad0cce57efd3ull }, { "Beat fill: bar repeat", barRepeat, 0xae937635d7db5a9bull } };
+        const auto x = voice (19);
+        for (const auto& c : cases)
+        {
+            auto p = c.p; const auto o = render (x, x, p, fs, 512, [&] (Engine& e, size_t pos) { const double t = (double) pos / fs; p.throwNow = (t >= 7 && t < 7.5) || (t >= 13 && t < 13.4); e.setParams (p); });
+            std::uint64_t h = 1469598103934665603ull; for (const auto* ch : { &o.l, &o.r }) for (float v : *ch) { std::uint32_t b; std::memcpy (&b, &v, 4); for (int k = 0; k < 4; ++k) { h ^= (b >> (8 * k)) & 0xff; h *= 1099511628211ull; } }
+            double wetTop = 0; for (size_t i = 0; i < x.size(); ++i) wetTop = std::max (wetTop, (double) std::abs (o.l[i] - x[i]));
+            char hex[32]; std::snprintf (hex, sizeof hex, "%016llx", (unsigned long long) h);
+            check (h == c.ref && wetTop > 0.05, std::string ("Throw only, ") + c.name + ": the same sound as 0.3.0, to the bit", std::string ("hash ") + hex + ", loudest echo " + f2 (20 * std::log10 (wetTop + 1e-12), 1) + " dB");
+            if (saveTo) { const std::string file = std::string (saveTo) + "/" + (c.p.ms < 1000 ? "throw-last-word" : "throw-bar-repeat") + ".f32"; std::ofstream out (file, std::ios::binary); for (size_t i = 0; i < o.l.size(); ++i) { out.write ((const char*) &o.l[i], 4); out.write ((const char*) &o.r[i], 4); } }      // stereo, interleaved, 32-bit float, 48 kHz
+            auto e = std::make_unique<Engine>(); auto q = c.p; e->setParams (q); e->prepare (fs); Vec l = x, r = x; const auto t0 = std::chrono::steady_clock::now();
+            for (size_t pos = 0; pos + 512 <= l.size(); pos += 512) { const double t = (double) pos / fs; q.throwNow = t >= 13 && t < 13.4; e->setParams (q); e->process (l.data() + pos, r.data() + pos, 512); }
+            const double cpu = 100 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / ((double) x.size() / fs);
+            check (cpu < 5, std::string ("CPU of ") + c.name + ", 48 kHz stereo, 512 samples, 13 s waiting for a throw", f2 (cpu) + " % of one core");
+        }
     }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;
