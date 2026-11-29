@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- The Rack is in the download; the 0.4.0 download left it out.
+
 ## 0.4.0
 
 - New: **Aemon Rack**, the plugins together on a voice, in one window. Sixteen plugins in all.

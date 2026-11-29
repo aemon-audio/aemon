@@ -1,6 +1,7 @@
 ; Aemon Suite: one Windows installer for all Aemon plugins (Inno Setup 6.3 or later). AGPL-3.0-or-later.
 ; Use build-suite.ps1, which passes: /DAppVer=0.1.0 /DVst3Root=<folder holding the .vst3 bundles> /DOutDir=<dir>
-; A plugin whose bundle is not in Vst3Root is left out of the installer.
+; Every plugin must be in Vst3Root: a missing bundle stops the build (0.4.0 shipped without the Rack because one was quietly left out).
+; /DPartial=1 allows a setup with only some of them, for tests by hand; never for a release.
 
 #ifndef AppVer
   #define AppVer "0.0.0"
@@ -15,6 +16,56 @@
 ; 1.2.3-dev.4 -> 1.2.3 for the Windows version resource
 #define NumVer Pos("-", AppVer) > 0 ? Copy(AppVer, 1, Pos("-", AppVer) - 1) : AppVer
 #define Has(str Name) DirExists(AddBackslash(Vst3Root) + Name + ".vst3")
+#ifndef Partial
+  #if !Has("Aemon Utility")
+    #error Aemon Utility.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon EQ")
+    #error Aemon EQ.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Compressor")
+    #error Aemon Compressor.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Limiter")
+    #error Aemon Limiter.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Clipper")
+    #error Aemon Clipper.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Saturation")
+    #error Aemon Saturation.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon De-esser")
+    #error Aemon De-esser.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Imager")
+    #error Aemon Imager.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Multiband")
+    #error Aemon Multiband.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Rider")
+    #error Aemon Rider.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Transient")
+    #error Aemon Transient.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Low End")
+    #error Aemon Low End.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Reverb")
+    #error Aemon Reverb.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Delay")
+    #error Aemon Delay.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Tune")
+    #error Aemon Tune.vst3 is missing from Vst3Root
+  #endif
+  #if !Has("Aemon Rack")
+    #error Aemon Rack.vst3 is missing from Vst3Root
+  #endif
+#endif
 
 [Setup]
 AppId={{6E7B1C52-4A0E-4E3B-9F7C-AE0A0C1D7E00}

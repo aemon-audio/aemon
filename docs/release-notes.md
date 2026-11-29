@@ -3,6 +3,9 @@
 Free, open-source mixing and mastering plugins for Windows (VST3, 64-bit): **Utility, Tune, EQ, De-esser, Compressor, Rider,
 Multiband, Transient, Saturation, Low End, Imager, Reverb, Delay, Clipper and Limiter**, and the **Rack** that runs them together on a voice.
 
+### New in 0.4.1
+The Rack is in the download; the 0.4.0 download left it out. Nothing else changed.
+
 ### New in 0.4.0
 **Aemon Rack: the plugins together on your voice, in one window.**
 - **Looks:** twelve finished vocal sounds, from Trap lead to Whisper, and As recorded (nothing added). Each is fitted to your voice after its first seconds and comes out about as loud as it went in, so you choose by sound, not by volume. A pad (darker or brighter, closer or further), two faders (held, thrown), and A/B against the voice as recorded.
