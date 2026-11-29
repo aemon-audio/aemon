@@ -251,4 +251,6 @@ int MbProcessor::popBands (Engine::Frame* dest, int max) noexcept
 }
 
 juce::AudioProcessorEditor* MbProcessor::createEditor() { return new MbEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new MbProcessor(); }
+#endif

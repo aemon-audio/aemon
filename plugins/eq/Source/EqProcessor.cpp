@@ -385,4 +385,6 @@ void EqProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* EqProcessor::createEditor() { return new EqEditor (*this); }
 
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new EqProcessor(); }
+#endif

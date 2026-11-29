@@ -12,6 +12,7 @@ struct Preset
     juce::File file;
     juce::String category;   // factory presets are grouped into these folders in the menu
     juce::String description;  // one line: what it does and when to use it
+    juce::String extra;        // what the processor keeps besides its parameters (the Rack: its path)
 };
 
 /** Everything a plugin keeps besides its parameters: undo history, A/B slots, presets and UI
@@ -38,10 +39,12 @@ public:
     Preset current;
 
     // ---- presets --------------------------------------------------------------
+    /** Where the user's presets live; tests point it elsewhere so they never write in the user's folders. */
+    static juce::File& presetRoot() { static juce::File f; return f; }
     juce::File userPresetFolder() const
     {
-        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-            .getChildFile ("Aemon").getChildFile (name + " Presets");
+        const auto root = presetRoot() != juce::File() ? presetRoot() : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Aemon");
+        return root.getChildFile (name + " Presets");
     }
 
     void rescanUserPresets()
@@ -53,6 +56,7 @@ public:
                 Preset p { xml->getStringAttribute ("name", f.getFileNameWithoutExtension()), "yours", {}, true, f };
                 for (auto* e : xml->getChildWithTagNameIterator ("param"))
                     p.values.emplace_back (e->getStringAttribute ("id"), (float) e->getDoubleAttribute ("value"));
+                if (auto* x = xml->getChildByName ("extra")) p.extra = x->getAllSubText();
                 userPresets.push_back (p);
             }
         std::sort (userPresets.begin(), userPresets.end(), [] (auto& a, auto& b) { return a.name.compareNatural (b.name) < 0; });
@@ -69,18 +73,19 @@ public:
                 for (auto& [id, real] : p.values) if (id == r->getParameterID()) v = r->convertTo0to1 (real);
                 s.values.emplace_back (r->getParameterID(), v);
             }
+        if (history.captureExtra) s.extra = p.extra;
         return s;
     }
 
     void loadPreset (const Preset& p)
     {
         history.begin();
-        snapshotOf (p).apply (apvts);
+        history.apply (snapshotOf (p), apvts);
         current = p;
         history.commit();
     }
 
-    bool isEdited() const { return ! (snapshotOf (current) == ParamSnapshot::capture (proc)); }
+    bool isEdited() const { return ! (snapshotOf (current) == history.capture()); }
 
     bool saveUserPreset (const juce::String& presetName)
     {
@@ -98,6 +103,7 @@ public:
                     e->setAttribute ("id", r->getParameterID());
                     e->setAttribute ("value", r->convertFrom0to1 (r->getValue()));
                 }
+        if (history.captureExtra) xml.createNewChildElement ("extra")->addTextElement (history.captureExtra());
         auto file = folder.getChildFile (juce::File::createLegalFileName (presetName) + ".aemonpreset");
         if (! xml.writeTo (file)) return false;
         rescanUserPresets();
@@ -130,18 +136,18 @@ public:
     void switchAB (int to)
     {
         if (to == abIndex) return;
-        slots[abIndex] = ParamSnapshot::capture (proc);
+        slots[abIndex] = history.capture();
         abIndex = to;
         history.begin();
-        slots[abIndex].apply (apvts);
+        history.apply (slots[abIndex], apvts);
         history.commit();
     }
-    void copyAB() { slots[1 - abIndex] = ParamSnapshot::capture (proc); }
+    void copyAB() { slots[1 - abIndex] = history.capture(); }
 
     // ---- persistence -------------------------------------------------------------
     void writeTo (juce::ValueTree& root)
     {
-        slots[abIndex] = ParamSnapshot::capture (proc);
+        slots[abIndex] = history.capture();
         root.removeChild (root.getChildWithName ("ui"), nullptr);
         root.removeChild (root.getChildWithName ("ab"), nullptr);
         auto u = ui.createCopy();
@@ -170,7 +176,7 @@ public:
             slots[0] = ParamSnapshot::fromTree (ab.getChildWithName ("A"), proc);
             slots[1] = ParamSnapshot::fromTree (ab.getChildWithName ("B"), proc);
         }
-        slots[abIndex] = ParamSnapshot::capture (proc);
+        slots[abIndex] = history.capture();
     }
 };
 

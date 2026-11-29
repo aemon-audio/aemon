@@ -245,4 +245,6 @@ void CompProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* CompProcessor::createEditor() { return new CompEditor (*this); }
 
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new CompProcessor(); }
+#endif

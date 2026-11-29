@@ -348,4 +348,6 @@ void LimProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* LimProcessor::createEditor() { return new LimEditor (*this); }
 
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new LimProcessor(); }
+#endif

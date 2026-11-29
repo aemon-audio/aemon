@@ -119,6 +119,9 @@ Name: "delay"; Description: "Aemon Delay: echoes that stay off the words"; Types
 #if Has("Aemon Tune")
 Name: "tune"; Description: "Aemon Tune: live tuning for a voice"; Types: custom
 #endif
+#if Has("Aemon Rack")
+Name: "rack"; Description: "Aemon Rack: the plugins together on your voice, in one window"; Types: custom
+#endif
 
 [InstallDelete]
 ; a clean bundle on every update
@@ -167,6 +170,9 @@ Type: filesandordirs; Name: "{autocf}\VST3\Aemon Delay.vst3"; Components: delay
 #if Has("Aemon Tune")
 Type: filesandordirs; Name: "{autocf}\VST3\Aemon Tune.vst3"; Components: tune
 #endif
+#if Has("Aemon Rack")
+Type: filesandordirs; Name: "{autocf}\VST3\Aemon Rack.vst3"; Components: rack
+#endif
 
 [Files]
 #if Has("Aemon Utility")
@@ -214,6 +220,9 @@ Source: "{#Vst3Root}\Aemon Delay.vst3\*"; DestDir: "{autocf}\VST3\Aemon Delay.vs
 #if Has("Aemon Tune")
 Source: "{#Vst3Root}\Aemon Tune.vst3\*"; DestDir: "{autocf}\VST3\Aemon Tune.vst3"; Components: tune; Flags: recursesubdirs createallsubdirs ignoreversion
 #endif
+#if Has("Aemon Rack")
+Source: "{#Vst3Root}\Aemon Rack.vst3\*"; DestDir: "{autocf}\VST3\Aemon Rack.vst3"; Components: rack; Flags: recursesubdirs createallsubdirs ignoreversion
+#endif
 Source: "art\aemon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -228,8 +237,8 @@ var
 procedure FillNames;
 begin
   if GetArrayLength (Names) > 0 then Exit;
-  Names := ['Aemon Utility', 'Aemon EQ', 'Aemon Compressor', 'Aemon Limiter', 'Aemon Clipper', 'Aemon Saturation', 'Aemon De-esser', 'Aemon Imager', 'Aemon Multiband', 'Aemon Rider', 'Aemon Transient', 'Aemon Low End', 'Aemon Reverb', 'Aemon Delay', 'Aemon Tune'];
-  Comps := ['utility', 'eq', 'compressor', 'limiter', 'clipper', 'saturation', 'deesser', 'imager', 'multiband', 'rider', 'transient', 'lowend', 'reverb', 'delay', 'tune'];
+  Names := ['Aemon Utility', 'Aemon EQ', 'Aemon Compressor', 'Aemon Limiter', 'Aemon Clipper', 'Aemon Saturation', 'Aemon De-esser', 'Aemon Imager', 'Aemon Multiband', 'Aemon Rider', 'Aemon Transient', 'Aemon Low End', 'Aemon Reverb', 'Aemon Delay', 'Aemon Tune', 'Aemon Rack'];
+  Comps := ['utility', 'eq', 'compressor', 'limiter', 'clipper', 'saturation', 'deesser', 'imager', 'multiband', 'rider', 'transient', 'lowend', 'reverb', 'delay', 'tune', 'rack'];
 end;
 
 function PluginFile (const Name: String): String;

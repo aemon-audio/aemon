@@ -8,6 +8,7 @@ namespace aemon
 struct ParamSnapshot
 {
     std::vector<std::pair<juce::String, float>> values;
+    juce::String extra;      // what a processor keeps besides its parameters (the Rack: its path), empty for the others
 
     static ParamSnapshot capture (juce::AudioProcessor& p)
     {
@@ -34,7 +35,7 @@ struct ParamSnapshot
 
     bool operator== (const ParamSnapshot& o) const
     {
-        if (values.size() != o.values.size()) return false;
+        if (values.size() != o.values.size() || extra != o.extra) return false;
         for (size_t i = 0; i < values.size(); ++i)
             if (values[i].first != o.values[i].first || std::abs (values[i].second - o.values[i].second) > 1.0e-6f) return false;
         return true;
@@ -44,6 +45,7 @@ struct ParamSnapshot
     {
         juce::ValueTree t (type);
         for (auto& [id, v] : values) t.setProperty (id, v, nullptr);
+        if (extra.isNotEmpty()) t.setProperty ("aemonExtra", extra, nullptr);
         return t;
     }
 
@@ -52,6 +54,7 @@ struct ParamSnapshot
         auto s = capture (p);
         for (auto& [id, v] : s.values)
             if (t.hasProperty (id)) v = (float) t.getProperty (id);
+        s.extra = t.getProperty ("aemonExtra").toString();
         return s;
     }
 
@@ -65,11 +68,19 @@ class History
 public:
     explicit History (juce::AudioProcessor& p) : proc (p) {}
 
-    void begin() { if (! pending) pending = ParamSnapshot::capture (proc); }
+    /** For a processor that keeps more than its parameters (the Rack's path): captured and given back with them, before them. */
+    std::function<juce::String()> captureExtra;
+    std::function<void (const juce::String&)> applyExtra;
+    ParamSnapshot capture() const { auto s = ParamSnapshot::capture (proc); if (captureExtra) s.extra = captureExtra(); return s; }
+    /** Told before (true) and after (false) a snapshot is given back, for a processor whose parameters move others (the Rack's words). */
+    std::function<void (bool)> applying;
+    void apply (const ParamSnapshot& s, juce::AudioProcessorValueTreeState& st) const { if (applying) applying (true); if (applyExtra) applyExtra (s.extra); s.apply (st); if (applying) applying (false); }
+
+    void begin() { if (! pending) pending = capture(); }
     void commit()
     {
         if (! pending) return;
-        if (! (*pending == ParamSnapshot::capture (proc)))
+        if (! (*pending == capture()))
         {
             undoStack.push_back (*pending);
             if (undoStack.size() > 200) undoStack.erase (undoStack.begin());
@@ -89,10 +100,10 @@ private:
     void step (std::vector<ParamSnapshot>& from, std::vector<ParamSnapshot>& to, juce::AudioProcessorValueTreeState& s)
     {
         if (from.empty()) return;
-        to.push_back (ParamSnapshot::capture (proc));
+        to.push_back (capture());
         auto snap = from.back();
         from.pop_back();
-        snap.apply (s);
+        apply (snap, s);
         if (onChange) onChange();
     }
 

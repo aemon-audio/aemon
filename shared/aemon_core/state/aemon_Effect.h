@@ -67,6 +67,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     PluginState pluginState;
     LoudnessMeter loudIn, loudOut;
+    std::atomic<bool> measureLoudness { true };      // off where loudIn and loudOut are never read (a stage inside a rack, the rack itself)
     MonoRing ringIn;
     std::atomic<bool> sidechainConnected { false };
     std::atomic<double> currentRate { 48000.0 };

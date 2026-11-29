@@ -147,4 +147,6 @@ int DelProcessor::popDel (Engine::Frame* dest, int max) noexcept
 }
 
 juce::AudioProcessorEditor* DelProcessor::createEditor() { return new DelEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DelProcessor(); }
+#endif

@@ -120,4 +120,6 @@ void ImagerProcessor::processEngine (float* L, float* R, int n)
 }
 
 juce::AudioProcessorEditor* ImagerProcessor::createEditor() { return new ImagerEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ImagerProcessor(); }
+#endif

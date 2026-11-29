@@ -4,6 +4,8 @@
 #include "PerceptReport.h"
 #include "RenderKit.h"
 #include "EffectTestKit.h"
+#include <cstdint>
+#include <cstring>
 #include <set>
 #include "SizeKit.h"
 
@@ -23,6 +25,71 @@ Vec play (const juce::String& preset, const Vec& x, double fs, bool wetOnly, Vec
 /** A 10 ms ping at the pitch that passes the preset's filters, and where it is loudest again in a window. */
 Vec ping (double fs, double secs, double hz) { Vec v ((size_t) (secs * fs), 0.0f); for (int i = 0; i < (int) (0.012 * fs); ++i) v[(size_t) i] = (float) (0.4 * std::sin (2 * percept::pi * hz * i / fs) * std::sin (percept::pi * i / (0.012 * fs))); return v; }
 double peakTime (const Vec& y, double fs, double from, double to, double* db = nullptr) { double best = 0; int at = 0; const int w = (int) (0.004 * fs); double e = 0; for (int i = (int) (from * fs); i < (int) (to * fs) && i + w < (int) y.size(); ++i) { if (i == (int) (from * fs)) { e = 0; for (int k = 0; k < w; ++k) e += std::pow (y[(size_t) (i + k)], 2); } else e += std::pow (y[(size_t) (i + w - 1)], 2) - std::pow (y[(size_t) (i - 1)], 2); if (e > best) { best = e; at = i; } } if (db) *db = 10 * std::log10 (best + 1e-20); return (at + w / 2) / fs; }
+// The same presets loaded while a voice plays, after a setting that echoes nothing (mix 0) and after one that echoes loud: what the echo
+// memory held fades out in 20 ms with no click (no jump between samples in what the Delay adds bigger than the voice's own at that
+// moment), then nothing until the throw
+void throwPresetsLoadedWhilePlaying (double fs)
+{
+    const auto v = voicekit::takes (fs, {}, { 0 }).x;
+    for (const char* from : { "Clean start", "Dub: feedback, kept safe" })
+        for (const char* name : { "Last word: quarter throw", "Beat fill: bar repeat" })
+        {
+            auto own = std::make_unique<DelProcessor>(); auto& p = *own; load (p, from); prepare (p, fs, 2); std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+            juce::AudioBuffer<float> b (2, (int) (9 * fs)); for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) b.setSample (c, i, v[(size_t) i % v.size()]);
+            const auto dry = b; int at = -1;
+            run (p, b, 512, [&] (int k) { if (at < 0 && k * 512 >= (int) (2 * fs)) { at = k * 512; load (p, name); } set (p, "throw", k * 512 >= (int) (6 * fs) && k * 512 < (int) (6.5 * fs) ? 1.0f : 0.0f); });
+            auto added = [&] (int i) { return (double) b.getSample (0, i) - dry.getSample (0, i); };      // what the Delay adds to the voice
+            double held = 0, heldStep = 0, step = 0, ownStep = 0, total = 0, before = 0, after = 0;
+            for (int i = 1; i < b.getNumSamples(); ++i)
+            {
+                const double d = std::abs (added (i));
+                if (i >= at - (int) (0.5 * fs) && i < at) held = std::max (held, d);
+                if (i >= at - (int) (0.04 * fs) && i < at) heldStep = std::max (heldStep, std::abs (added (i) - added (i - 1)));
+                if (i >= at && i < at + (int) (0.04 * fs))
+                {
+                    step = std::max (step, std::abs (added (i) - added (i - 1))); ownStep = std::max (ownStep, (double) std::abs (dry.getSample (0, i) - dry.getSample (0, i - 1)));
+                    total = std::max (total, (double) std::abs (b.getSample (0, i) - b.getSample (0, i - 1)));
+                }
+                if (i >= at + (int) (0.02 * fs) && i < (int) (6 * fs)) before = std::max (before, d);
+                if (i >= (int) (6 * fs)) after = std::max (after, d);
+            }
+            auto db = [] (double x) { return juce::String (20 * std::log10 (x + 1e-12), 1) + " dB"; };
+            check (before == 0 && step <= ownStep && after > 0.01, juce::String ("\"") + name + "\" loaded while a voice plays, after \"" + from + "\": the old echoes fade out without a click, then nothing until the throw",
+                   "echo in the half second before loading " + db (held) + ", largest step of the echoes in the 40 ms before loading " + juce::String (heldStep, 6) + " and in the fade " + juce::String (step, 6) + " (the voice's own then " + juce::String (ownStep, 6) + ", voice and echoes together " + juce::String (total, 4)
+                   + "), echo from 20 ms after loading to the throw " + (before == 0 ? juce::String ("none") : db (before)) + ", after the throw " + db (after));
+        }
+}
+// Loading any other preset is the same as in 0.3.1, to the bit: after a setting at mix 0, and after a throw preset that has just thrown
+void otherPresetsAsIn031 (double fs)
+{
+    static const std::uint64_t ref[] = {      // from 0.3.1, in the order of the preset menu, the presets that wait for a throw left out
+        0x4c412f5ef4bde60bull, 0x4e140bc98496c9b3ull, 0xa00a418ded70f123ull, 0x0349067a90c89ee9ull,
+        0xe944c25cb0837c0bull, 0xf95317e5a4af4ad6ull, 0x4bab7da3d8a45547ull, 0xca315e041f8742bfull,
+        0x932be2a01d6c2569ull, 0x7f3f904599ef80a3ull, 0x3d2ea0b8174d5957ull, 0x159aee9440da763aull,
+        0x87581afacde131d6ull, 0x8b4b268dd025b03dull, 0x806a6cf01e7a4fb9ull, 0x570b5bef325f8b06ull,
+        0x68dd2edc2e67734full, 0xa35f0a4b52a9518aull, 0xceaff1218caed8adull, 0x6da169ca6a92788aull,
+        0xc8dbb89e20f03702ull, 0xae76d0d584a15ae0ull, 0x2d455965da45fcf2ull, 0x8e1f5a370f922befull,
+        0x9b46afb04bbf618full, 0x74f6efc113d6585aull, 0xe77611adcf670044ull, 0x3f7a0b04bb4dc02cull,
+        0x4ce5f26ea841cb48ull, 0x47deba67b379b6a6ull, 0xab81f8ab473af859ull, 0x56b2ff645ce1d0aeull,
+        0xac41dddad27c83f3ull, 0x4aa19ef87d59f8b4ull, 0x91684d787aebce71ull, 0xdf97b58734350f27ull,
+        0xb4589b9226e0b568ull, 0xd60db6f592ee3650ull,
+    };
+    const auto v = voicekit::takes (fs, {}, { 0 }).x;
+    auto voice = [&] (double secs) { juce::AudioBuffer<float> b (2, (int) (secs * fs)); for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) b.setSample (c, i, v[(size_t) i % v.size()]); return b; };
+    auto fnv = [] (const juce::AudioBuffer<float>& b, std::uint64_t h) { for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) { const float x = b.getSample (c, i); std::uint32_t u; std::memcpy (&u, &x, 4); for (int k = 0; k < 4; ++k) { h ^= (u >> (8 * k)) & 0xff; h *= 1099511628211ull; } } return h; };
+    auto probeOwn = std::make_unique<DelProcessor>(); auto& probe = *probeOwn; int n = 0, same = 0; juce::String differ;
+    for (auto* pr : probe.pluginState.allPresets())
+    {
+        probe.pluginState.loadPreset (*pr); if (probe.real ("throwOnly") > 0.5f) continue;
+        std::uint64_t h = 1469598103934665603ull;
+        { auto own = std::make_unique<DelProcessor>(); auto& q = *own; prepare (q, fs, 2); auto b = voice (3); run (q, b, 512, [&] (int k) { if (k == (int) (fs / 512)) q.pluginState.loadPreset (*pr); }); h = fnv (b, h); }
+        { auto own = std::make_unique<DelProcessor>(); auto& q = *own; load (q, "Last word: quarter throw"); prepare (q, fs, 2); auto b = voice (3.5); run (q, b, 512, [&] (int k) { set (q, "throw", k >= (int) (0.2 * fs / 512) && k < (int) (0.6 * fs / 512) ? 1.0f : 0.0f); if (k == (int) (1.5 * fs / 512)) q.pluginState.loadPreset (*pr); }); h = fnv (b, h); }
+        char hex[24]; std::snprintf (hex, sizeof hex, "0x%016llxull", (unsigned long long) h);
+        if (n < (int) std::size (ref) && ref[n] == h) ++same; else differ << pr->name << " " << hex << "; ";
+        ++n;
+    }
+    check (n == (int) std::size (ref) && same == n, juce::String (n) + " other presets loaded while a voice plays: the same sound as 0.3.1, to the bit", juce::String (same) + " of " + juce::String (n) + " the same" + (differ.isEmpty() ? juce::String() : ", differ: " + differ));
+}
 }
 
 int main (int argc, char** argv)
@@ -86,6 +153,23 @@ int main (int argc, char** argv)
     stateTest<DelProcessor> (40, "Techno", [] (DelProcessor& p) { set (p, "right", 77); set (p, "throwOnly", 1); set (p, "send", 1); set (p, "ms", 777); });
     blockTest<DelProcessor> ([] (DelProcessor& p) { set (p, "mix", 60); set (p, "duck", 9); set (p, "char", 1); set (p, "drive", 40); });
 
+    // The presets that wait for a throw, loaded as from the preset menu with the window open: "Only What Is Thrown" is on, nothing echoes
+    // for 4 s of a voice, a throw echoes, and the setting survives saving and opening the session
+    for (const char* name : { "Last word: quarter throw", "Beat fill: bar repeat" })
+    {
+        DelProcessor p; prepare (p, fs, 2); std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+        const aemon::Preset* found = nullptr; for (auto* pr : p.pluginState.allPresets()) if (pr->name == name) found = pr;
+        if (found != nullptr) p.pluginState.loadPreset (*found);
+        const bool loaded = found != nullptr && p.pluginState.current.name == name, armed = p.real ("throwOnly") > 0.5f, notThrown = p.real ("throw") < 0.5f;
+        const auto v = voicekit::takes (fs, {}, { 0 }).x; juce::AudioBuffer<float> b (2, (int) (8 * fs)); for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) b.setSample (c, i, v[(size_t) i % v.size()]);
+        const auto dry = b; run (p, b, 512, [&] (int k) { set (p, "throw", k * 512 >= (int) (4 * fs) && k * 512 < (int) (4.5 * fs) ? 1.0f : 0.0f); });
+        double before = 0, after = 0; for (int i = 0; i < b.getNumSamples(); ++i) { const double d = std::abs (b.getSample (0, i) - dry.getSample (0, i)); (i < (int) (4 * fs) ? before : after) = std::max (i < (int) (4 * fs) ? before : after, d); }
+        set (p, "throw", 0); juce::MemoryBlock mb; p.getStateInformation (mb); DelProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize());
+        check (loaded && armed && notThrown && before == 0 && after > 0.01 && q.real ("throwOnly") > 0.5f, juce::String ("\"") + name + "\" from the preset menu waits for a throw",
+               juce::String ("loaded ") + (loaded ? "yes" : "no") + ", Only What Is Thrown " + (armed ? "on" : "OFF") + ", echo before the throw " + juce::String (before, 6) + ", after " + juce::String (after, 3) + ", after reopening " + (q.real ("throwOnly") > 0.5f ? "on" : "OFF"));
+    }
+    throwPresetsLoadedWhilePlaying (fs);
+    otherPresetsAsIn031 (fs);
     { const auto [ok, d] = sizekit::windowKeepsItsSize<DelProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;

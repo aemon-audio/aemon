@@ -1,14 +1,20 @@
 ## Aemon Suite
 
 Free, open-source mixing and mastering plugins for Windows (VST3, 64-bit): **Utility, Tune, EQ, De-esser, Compressor, Rider,
-Multiband, Transient, Saturation, Low End, Imager, Reverb, Delay, Clipper and Limiter**.
+Multiband, Transient, Saturation, Low End, Imager, Reverb, Delay, Clipper and Limiter**, and the **Rack** that runs them together on a voice.
 
-### New in 0.3.1
-Two fixes. Nothing else changed.
-- **Delay: the throw presets no longer use up the processor.** "Last word: quarter throw" and "Beat fill: bar repeat" used one to two whole processor cores while waiting for a throw (measured 110 to 200 % of one core; the other presets use about 3.5 %). They now cost the same as the others, and the sound is identical to 0.3.0, to the bit.
-- **Every plugin keeps its window size.** A window you made bigger came back at 60 % after closing and opening it, or after opening the project again. It now keeps its size, and opens at 100 % the first time.
+### New in 0.4.0
+**Aemon Rack: the plugins together on your voice, in one window.**
+- **Looks:** twelve finished vocal sounds, from Trap lead to Whisper, and As recorded (nothing added). Each is fitted to your voice after its first seconds and comes out about as loud as it went in, so you choose by sound, not by volume. A pad (darker or brighter, closer or further), two faders (held, thrown), and A/B against the voice as recorded.
+- **Simple:** your voice drawn large, and six words to shape it: clean, held, bright, warm, wide space, thrown. Touch a word and the part of the voice it acts on lights up before anything moves.
+- **Pro:** the whole path, one line per plugin, with meters, solo, mix and delay; every control of every plugin; the Delay and the Reverb as sends; the last 12 seconds drawn with what the open plugin does to them.
+- **The plugins agree:** the De-esser knows the EQ added air, the Compressor leaves what the Rider already evened, and the Reverb steps back while the Delay throws. Each agreement is a control your DAW can switch, and each look turns on the ones it uses. With all three off, the Rack is exactly the plugins one after the other.
+- **What it hears:** while its window is open, the Rack shows what it hears in the voice: voice, key, tempo from your DAW, breaths, S and loudness.
+- The looks delay the sound by about a quarter of a second, which your DAW makes up for: the Rack is for mixing a recorded voice.
 
-Already have Aemon? Run the new setup over it. It updates what you have, keeps your presets, and leaves out what you left out.
+Also: **Delay**, loading one of the two throw presets while the sound plays now fades out the echoes of the preset before in 20 ms, so nothing echoes until the next throw. Every other preset sounds exactly as in 0.3.1.
+
+Already have Aemon? Run the new setup over it. It adds the Rack, updates what you have, keeps your presets, and leaves out what you left out.
 
 ### Install
 1. Close your DAW and run **Aemon-Suite-Setup.exe**.

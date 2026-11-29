@@ -114,4 +114,6 @@ int LowProcessor::popLow (Engine::Frame* dest, int max) noexcept
 }
 
 juce::AudioProcessorEditor* LowProcessor::createEditor() { return new LowEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new LowProcessor(); }
+#endif

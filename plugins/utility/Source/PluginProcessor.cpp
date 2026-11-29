@@ -212,4 +212,6 @@ void UtilityProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* UtilityProcessor::createEditor() { return new UtilityEditor (*this); }
 
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new UtilityProcessor(); }
+#endif

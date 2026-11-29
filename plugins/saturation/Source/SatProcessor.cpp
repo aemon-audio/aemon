@@ -111,4 +111,6 @@ float satp::driveFor (aemon::sat::Params p, float percent)
 }
 
 juce::AudioProcessorEditor* SatProcessor::createEditor() { return new SatEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new SatProcessor(); }
+#endif

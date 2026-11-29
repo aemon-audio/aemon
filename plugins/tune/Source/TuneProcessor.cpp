@@ -168,4 +168,6 @@ tunep::Found TuneProcessor::found() const { return { foundRoot.load(), foundMino
 int TuneProcessor::popTune (Engine::Frame* dest, int max) noexcept { int n = 0; fifo.read (juce::jmin (max, fifo.getNumReady())).forEach ([&] (int i) { dest[n++] = frames[(size_t) i]; }); return n; }
 
 juce::AudioProcessorEditor* TuneProcessor::createEditor() { return new TuneEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new TuneProcessor(); }
+#endif

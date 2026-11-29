@@ -217,4 +217,6 @@ float deessp::lineFor (const Found& f, float wanted, float amount)
 }
 
 juce::AudioProcessorEditor* DeessProcessor::createEditor() { return new DeessEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DeessProcessor(); }
+#endif

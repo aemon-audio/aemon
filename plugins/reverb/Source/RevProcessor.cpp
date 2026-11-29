@@ -156,4 +156,6 @@ int RevProcessor::popRev (Engine::Frame* dest, int max) noexcept
 }
 
 juce::AudioProcessorEditor* RevProcessor::createEditor() { return new RevEditor (*this); }
+#ifndef AEMON_INSIDE_RACK      // the Rack runs the plugins as code
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new RevProcessor(); }
+#endif

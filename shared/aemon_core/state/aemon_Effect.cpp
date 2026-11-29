@@ -78,8 +78,9 @@ void EffectProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     float* R = work.getWritePointer (1);
     juce::FloatVectorOperations::copy (L, buffer.getReadPointer (0), n);
     juce::FloatVectorOperations::copy (R, ch >= 2 ? buffer.getReadPointer (1) : L, n);
+    const bool loud = measureLoudness.load();
     const float* in[2] { L, R };
-    loudIn.process (in, ch, n);
+    if (loud) loudIn.process (in, ch, n);
     ringIn.push (L, R, n);
 
     // a change of latency restarts the delay lines: fade out, change, fade in
@@ -130,7 +131,7 @@ void EffectProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     }
     applyFade (L, R, n);
     const float* out[2] { L, R };
-    loudOut.process (out, ch, n);
+    if (loud) loudOut.process (out, ch, n);
     afterEngine (L, R, n);
     buffer.copyFrom (0, 0, L, n);
     if (buffer.getNumChannels() >= 2 && (! hasSide || ch >= 2)) buffer.copyFrom (1, 0, R, n);

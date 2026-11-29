@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Aemon contributors. Licensed under the GNU AGPL v3 or later.
 cmake_minimum_required(VERSION 3.22)
 
-project(Aemon VERSION 0.3.1 LANGUAGES C CXX)
+project(Aemon VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -54,6 +54,7 @@ add_subdirectory(plugins/lowend)
 add_subdirectory(plugins/reverb)
 add_subdirectory(plugins/delay)
 add_subdirectory(plugins/tune)
+add_subdirectory(plugins/rack)
 
 if (AEMON_BUILD_TESTS)
     add_subdirectory(tests)

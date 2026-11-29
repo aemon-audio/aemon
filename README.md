@@ -1,6 +1,7 @@
 # Aemon
 
-**Fifteen free, open-source plugins for mixing and mastering**, from the first fix to the final limiter. VST3 for Windows.
+**Fifteen free, open-source plugins for mixing and mastering**, from the first fix to the final limiter, and **the Rack**
+that runs them together on a voice. VST3 for Windows.
 No account, no trial, no limits.
 
 **[Website, with before and after clips](https://aemon-audio.github.io)** · **[Download for Windows](https://github.com/aemon-audio/aemon/releases/latest/download/Aemon-Suite-Setup.exe)** · **[User guide](https://aemon-audio.github.io/guide.html)**
@@ -24,9 +25,19 @@ No account, no trial, no limits.
 | **Delay** | Digital, tape, lo-fi echoes in time, with a Throw button. |
 | **Clipper** | Hard to soft, true-peak ceiling, 8x oversampling, false tones 90 dB down on a hard-clipped 5 kHz tone. |
 | **Limiter** | True peaks that hold, loudness targets, "Make it loud safely", equal-loudness compare, dither. |
+| **Rack** | The plugins together on a voice. Twelve looks fitted to your voice, six words to shape it, or the whole path. |
 
 Every plugin has **Simple** (a few big controls, live checks in plain words, one-click fixes) and **Pro** (everything).
 They share the same settings, so switching never changes the sound. 580 presets say what they do.
+
+## The Rack
+One window for a voice. **Looks:** twelve finished vocal sounds, each fitted to your voice after its first seconds so
+they come out about as loud as it went in. **Simple:** six words (clean, held, bright, warm, wide space, thrown).
+**Pro:** the whole path, every control of every plugin, the Delay and the Reverb as sends.
+The plugins inside agree: the De-esser knows the EQ added air, the Compressor leaves what the Rider already evened,
+the Reverb steps back while the Delay throws. Each agreement is a control your DAW can switch; with all of them off
+the Rack is exactly the plugins one after the other. The looks delay the sound by about
+a quarter of a second, which your DAW makes up for, so the Rack is for mixing a recorded voice.
 
 ## Install
 1. Close your DAW and run `Aemon-Suite-Setup.exe`.
