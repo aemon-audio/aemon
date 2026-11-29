@@ -59,36 +59,41 @@ void throwPresetsLoadedWhilePlaying (double fs)
                    + "), echo from 20 ms after loading to the throw " + (before == 0 ? juce::String ("none") : db (before)) + ", after the throw " + db (after));
         }
 }
-// Loading any other preset is the same as in 0.3.1, to the bit: after a setting at mix 0, and after a throw preset that has just thrown
-void otherPresetsAsIn031 (double fs)
+// Loading any other preset sounds as it did before the throw preset fix, to the bit: after a setting at mix 0, and after a throw preset
+// that has just thrown. The reference is made in the same run by the same program with the fix turned off, so it does not depend on the
+// computer (the math library takes other paths on other processors, and stored numbers from one computer do not hold on another)
+void otherPresetsAsBeforeTheFix (double fs)
 {
-    static const std::uint64_t ref[] = {      // from 0.3.1, in the order of the preset menu, the presets that wait for a throw left out
-        0x4c412f5ef4bde60bull, 0x4e140bc98496c9b3ull, 0xa00a418ded70f123ull, 0x0349067a90c89ee9ull,
-        0xe944c25cb0837c0bull, 0xf95317e5a4af4ad6ull, 0x4bab7da3d8a45547ull, 0xca315e041f8742bfull,
-        0x932be2a01d6c2569ull, 0x7f3f904599ef80a3ull, 0x3d2ea0b8174d5957ull, 0x159aee9440da763aull,
-        0x87581afacde131d6ull, 0x8b4b268dd025b03dull, 0x806a6cf01e7a4fb9ull, 0x570b5bef325f8b06ull,
-        0x68dd2edc2e67734full, 0xa35f0a4b52a9518aull, 0xceaff1218caed8adull, 0x6da169ca6a92788aull,
-        0xc8dbb89e20f03702ull, 0xae76d0d584a15ae0ull, 0x2d455965da45fcf2ull, 0x8e1f5a370f922befull,
-        0x9b46afb04bbf618full, 0x74f6efc113d6585aull, 0xe77611adcf670044ull, 0x3f7a0b04bb4dc02cull,
-        0x4ce5f26ea841cb48ull, 0x47deba67b379b6a6ull, 0xab81f8ab473af859ull, 0x56b2ff645ce1d0aeull,
-        0xac41dddad27c83f3ull, 0x4aa19ef87d59f8b4ull, 0x91684d787aebce71ull, 0xdf97b58734350f27ull,
-        0xb4589b9226e0b568ull, 0xd60db6f592ee3650ull,
-    };
     const auto v = voicekit::takes (fs, {}, { 0 }).x;
     auto voice = [&] (double secs) { juce::AudioBuffer<float> b (2, (int) (secs * fs)); for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) b.setSample (c, i, v[(size_t) i % v.size()]); return b; };
-    auto fnv = [] (const juce::AudioBuffer<float>& b, std::uint64_t h) { for (int c = 0; c < 2; ++c) for (int i = 0; i < b.getNumSamples(); ++i) { const float x = b.getSample (c, i); std::uint32_t u; std::memcpy (&u, &x, 4); for (int k = 0; k < 4; ++k) { h ^= (u >> (8 * k)) & 0xff; h *= 1099511628211ull; } } return h; };
-    auto probeOwn = std::make_unique<DelProcessor>(); auto& probe = *probeOwn; int n = 0, same = 0; juce::String differ;
+    auto render = [&] (const aemon::Preset& pr, bool fix)
+    {
+        aemon::del::testing::noThrowFlush = ! fix; std::vector<juce::AudioBuffer<float>> out;
+        { auto own = std::make_unique<DelProcessor>(); auto& q = *own; prepare (q, fs, 2); auto b = voice (3); run (q, b, 512, [&] (int k) { if (k == (int) (fs / 512)) q.pluginState.loadPreset (pr); }); out.push_back (b); }
+        { auto own = std::make_unique<DelProcessor>(); auto& q = *own; load (q, "Last word: quarter throw"); prepare (q, fs, 2); auto b = voice (3.5); run (q, b, 512, [&] (int k) { set (q, "throw", k >= (int) (0.2 * fs / 512) && k < (int) (0.6 * fs / 512) ? 1.0f : 0.0f); if (k == (int) (1.5 * fs / 512)) q.pluginState.loadPreset (pr); }); out.push_back (b); }
+        aemon::del::testing::noThrowFlush = false; return out;
+    };
+    auto same = [] (const juce::AudioBuffer<float>& x, const juce::AudioBuffer<float>& y)
+    {
+        if (x.getNumSamples() != y.getNumSamples() || x.getNumChannels() != y.getNumChannels()) return false;
+        for (int c = 0; c < x.getNumChannels(); ++c) if (std::memcmp (x.getReadPointer (c), y.getReadPointer (c), sizeof (float) * (size_t) x.getNumSamples()) != 0) return false;
+        return true;
+    };
+    auto probeOwn = std::make_unique<DelProcessor>(); auto& probe = *probeOwn; int n = 0, alike = 0; juce::String differ; bool echoes = true;
     for (auto* pr : probe.pluginState.allPresets())
     {
         probe.pluginState.loadPreset (*pr); if (probe.real ("throwOnly") > 0.5f) continue;
-        std::uint64_t h = 1469598103934665603ull;
-        { auto own = std::make_unique<DelProcessor>(); auto& q = *own; prepare (q, fs, 2); auto b = voice (3); run (q, b, 512, [&] (int k) { if (k == (int) (fs / 512)) q.pluginState.loadPreset (*pr); }); h = fnv (b, h); }
-        { auto own = std::make_unique<DelProcessor>(); auto& q = *own; load (q, "Last word: quarter throw"); prepare (q, fs, 2); auto b = voice (3.5); run (q, b, 512, [&] (int k) { set (q, "throw", k >= (int) (0.2 * fs / 512) && k < (int) (0.6 * fs / 512) ? 1.0f : 0.0f); if (k == (int) (1.5 * fs / 512)) q.pluginState.loadPreset (*pr); }); h = fnv (b, h); }
-        char hex[24]; std::snprintf (hex, sizeof hex, "0x%016llxull", (unsigned long long) h);
-        if (n < (int) std::size (ref) && ref[n] == h) ++same; else differ << pr->name << " " << hex << "; ";
+        const auto before = render (*pr, false), after = render (*pr, true);
+        bool ok = before.size() == after.size(); for (size_t k = 0; ok && k < before.size(); ++k) ok = same (before[k], after[k]);
+        if (ok) ++alike; else differ << pr->name << "; ";
+        if (probe.real ("mix") > 0.5f || probe.real ("send") > 0.5f) { float top = 0; for (int i = 0; i < after[0].getNumSamples(); ++i) top = std::max (top, std::abs (after[0].getSample (0, i) - (float) v[(size_t) i % v.size()])); echoes = echoes && top > 1e-4f; }      // the renders do echo: the comparison is not of two silences
         ++n;
     }
-    check (n == (int) std::size (ref) && same == n, juce::String (n) + " other presets loaded while a voice plays: the same sound as 0.3.1, to the bit", juce::String (same) + " of " + juce::String (n) + " the same" + (differ.isEmpty() ? juce::String() : ", differ: " + differ));
+    // the switch does turn the fix off: "Last word" loaded while a voice plays lets the old echoes out with it, and not without it
+    bool switchWorks = false;
+    for (auto* pr : probe.pluginState.allPresets()) if (pr->name == "Last word: quarter throw") { const auto off = render (*pr, false), on = render (*pr, true); switchWorks = ! same (off[0], on[0]); }
+    check (n == 38 && alike == n && echoes && switchWorks, juce::String (n) + " other presets loaded while a voice plays: the same sound as before the throw preset fix, to the bit (made in this run)",
+           juce::String (alike) + " of " + juce::String (n) + " the same" + (echoes ? juce::String() : ", SOME RENDERS DO NOT ECHO") + (switchWorks ? juce::String() : ", THE SWITCH CHANGES NOTHING") + (differ.isEmpty() ? juce::String() : ", differ: " + differ));
 }
 }
 
@@ -169,7 +174,7 @@ int main (int argc, char** argv)
                juce::String ("loaded ") + (loaded ? "yes" : "no") + ", Only What Is Thrown " + (armed ? "on" : "OFF") + ", echo before the throw " + juce::String (before, 6) + ", after " + juce::String (after, 3) + ", after reopening " + (q.real ("throwOnly") > 0.5f ? "on" : "OFF"));
     }
     throwPresetsLoadedWhilePlaying (fs);
-    otherPresetsAsIn031 (fs);
+    otherPresetsAsBeforeTheFix (fs);
     { const auto [ok, d] = sizekit::windowKeepsItsSize<DelProcessor>(); check (ok, "The window keeps its size: made bigger, closed and opened, and after the session is saved and opened", d); }
     std::printf ("\n%s\n", failures ? "SOME TESTS FAILED" : "ALL PASSED");
     return failures ? 1 : 0;

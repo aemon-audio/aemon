@@ -30,6 +30,9 @@ struct Params
 };
 
 constexpr double pi = 3.14159265358979323846;
+/** For the tests only: true runs the Delay as before the throw preset fix (no cut, fade and clear when Only What Is Thrown turns on),
+    so a test can compare both in the same run with the same program. Never set in the plugin. */
+namespace testing { inline bool noThrowFlush = false; }
 constexpr double maxMs = 2500, safe = 0.7;      // an echo that feeds itself never gets louder than this
 
 struct Biquad
@@ -70,7 +73,7 @@ public:
         if (std::abs (lowNow / p.lowCut - 1) > 1e-4 || std::abs (highNow / p.highCut - 1) > 1e-4) glideFilters = true;
         // "Only what is thrown" just turned on (a throw preset loaded): from now on nothing goes in but a throw, and what the memory holds
         // fades out in 20 ms and is cleared, so nothing echoes until the next throw. Not while Throw is held: that is a throw
-        if (p.throwOnly && ! throwWas && ! p.throwNow) { inGain = 0; if (! asleep) flushAt = std::max (1, (int) (0.02 * fs)); }
+        if (p.throwOnly && ! throwWas && ! p.throwNow && ! testing::noThrowFlush) { inGain = 0; if (! asleep) flushAt = std::max (1, (int) (0.02 * fs)); }
         throwWas = p.throwOnly;
         for (int i = 0; i < n; ++i)
         {
